@@ -27,6 +27,8 @@ class Setting extends Model
      * @var array<string, string>
      */
     public const DEFAULTS = [
+        'app_name' => '',
+        'app_description' => 'Sistem informasi hibah internal penelitian dan pengabdian kepada masyarakat: pengajuan proposal, seleksi, pelaksanaan, pelaporan, serta direktori kepakaran dan karya riset dosen.',
         'institution_name' => 'Universitas Muhammadiyah Kendari',
         'lppm_name' => 'Lembaga Penelitian dan Pengabdian kepada Masyarakat (LPPM)',
         'address' => 'Jl. K.H. Ahmad Dahlan No. 10, Kendari, Sulawesi Tenggara',
@@ -74,6 +76,31 @@ class Setting extends Model
             ->all();
 
         return $days !== [] ? $days : [3, 1];
+    }
+
+    /**
+     * Nama aplikasi dari Pengaturan (bila diisi) menggantikan APP_NAME di .env: dipakai judul halaman,
+     * meta tag berbagi tautan, template email, dan nama pengirim email yang masih mengikuti APP_NAME.
+     * Dipanggil saat aplikasi boot.
+     */
+    public static function applyApplicationName(): void
+    {
+        $default = (string) (config('simhit.default_app_name') ?? config('app.name'));
+        config(['simhit.default_app_name' => $default]);
+
+        $name = trim(self::get('app_name'));
+        $current = (string) config('app.name');
+        $target = $name !== '' ? $name : $default;
+
+        if ($target === $current) {
+            return;
+        }
+
+        config(['app.name' => $target]);
+
+        if (in_array(config('mail.from.name'), [$default, $current], true)) {
+            config(['mail.from.name' => $target]);
+        }
     }
 
     /**

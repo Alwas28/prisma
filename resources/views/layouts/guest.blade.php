@@ -15,11 +15,9 @@
 
                 <div class="relative flex items-center gap-3">
                     <x-application-logo />
-                    <div>
-                        <div class="font-display" style="font-size:19px;font-weight:700;line-height:1.1">
-                            SIM<span class="a-text">HIT</span>
-                        </div>
-                        <div style="font-size:10.5px;color:var(--muted);letter-spacing:.3px;margin-top:2px">LPPM Universitas Muhammadiyah Kendari</div>
+                    <div class="min-w-0">
+                        <x-app-wordmark style="font-size:19px" />
+                        <div style="font-size:10.5px;color:var(--muted);letter-spacing:.3px;margin-top:2px">LPPM {{ \App\Models\Setting::get('institution_name') }}</div>
                     </div>
                 </div>
 
@@ -65,7 +63,7 @@
             <main class="auth-panel">
                 <div class="flex items-center gap-3 lg:hidden">
                     <x-application-logo size="34" />
-                    <div class="font-display" style="font-size:17px;font-weight:700">SIM<span class="a-text">HIT</span></div>
+                    <x-app-wordmark class="min-w-0" style="font-size:17px" />
                 </div>
 
                 <div class="flex-1 flex items-center justify-center" style="padding:24px 0">

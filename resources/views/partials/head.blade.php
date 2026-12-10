@@ -2,7 +2,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
-<title>{{ isset($title) ? $title.' — ' : '' }}{{ config('app.name', 'SIMHIT') }}</title>
+@php
+    // Nama & deskripsi aplikasi diatur Super Admin di Pengaturan; dipakai juga untuk pratinjau saat tautan dibagikan.
+    $appName = config('app.name', 'SIMHIT');
+    $pageTitle = (isset($title) && $title !== '' ? $title.' — ' : '').$appName;
+    $metaDescription = Str::limit(trim((string) ($description ?? \App\Models\Setting::get('app_description'))), 300);
+    $shareImage = \App\Models\Setting::get('logo_path') !== '' ? route('settings.logo') : null;
+@endphp
+<title>{{ $pageTitle }}</title>
+@if ($metaDescription !== '')
+    <meta name="description" content="{{ $metaDescription }}">
+@endif
+<meta name="application-name" content="{{ $appName }}">
+<meta name="theme-color" content="#4f6ef7">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:site_name" content="{{ $appName }}">
+<meta property="og:title" content="{{ $pageTitle }}">
+@if ($metaDescription !== '')
+    <meta property="og:description" content="{{ $metaDescription }}">
+@endif
+<meta property="og:url" content="{{ url()->current() }}">
+@if ($shareImage)
+    <meta property="og:image" content="{{ $shareImage }}">
+    <meta property="og:image:alt" content="Logo {{ $appName }}">
+@endif
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ $pageTitle }}">
+@if ($metaDescription !== '')
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+@endif
+@if ($shareImage)
+    <meta name="twitter:image" content="{{ $shareImage }}">
+@endif
 
 <!-- Fonts & Icons -->
 <link rel="preconnect" href="https://fonts.googleapis.com">

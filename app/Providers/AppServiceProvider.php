@@ -7,6 +7,7 @@ use App\Enums\ProposalStatus;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Models\GrantCall;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Auth\Events\Failed;
@@ -33,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Setting::applyApplicationName();
+
         Gate::define('manage-grant-program', fn (User $user): bool => $user->is_active && $user->isAdmin());
 
         Gate::define('view-decisions', fn (User $user): bool => $user->is_active && ($user->isAdmin() || $user->hasRole(Role::PIMPINAN)));

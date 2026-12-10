@@ -2,7 +2,6 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
-        <meta name="description" content="Portal Riset {{ \App\Models\Setting::get('institution_name') }}: direktori kepakaran dosen, publikasi, HKI, penelitian, dan pengabdian kepada masyarakat.">
     </head>
     <body class="antialiased">
         <div id="toast-container"></div>

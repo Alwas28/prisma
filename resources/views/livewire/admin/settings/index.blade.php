@@ -54,6 +54,8 @@ new #[Layout('layouts.app', ['header' => 'Pengaturan', 'subtitle' => 'Administra
         foreach (self::EDITABLE as $key) {
             $this->values[$key] = Setting::get($key);
         }
+        $this->appName = Setting::get('app_name') ?: (string) config('app.name');
+        $this->appDescription = Setting::get('app_description');
         $this->mailEnabled = Setting::enabled('mail_enabled');
         $this->researchIdsRequired = Setting::enabled('research_ids_required');
         $this->publicPortalEnabled = Setting::enabled('public_portal_enabled');
@@ -124,6 +126,40 @@ new #[Layout('layouts.app', ['header' => 'Pengaturan', 'subtitle' => 'Administra
         } catch (ResearchSyncException $exception) {
             $this->dispatch('toast', type: 'error', message: $exception->getMessage());
         }
+    }
+
+    public string $appName = '';
+
+    public string $appDescription = '';
+
+    /**
+     * Nama & deskripsi aplikasi: judul tab browser, pratinjau saat tautan dibagikan, dan nama pengirim email.
+     */
+    public function saveApplication(): void
+    {
+        $this->authorize('manage-settings');
+
+        $validated = $this->validate([
+            'appName' => ['required', 'string', 'min:3', 'max:60'],
+            'appDescription' => ['required', 'string', 'min:20', 'max:300'],
+        ], [], [
+            'appName' => 'nama aplikasi',
+            'appDescription' => 'deskripsi aplikasi',
+        ]);
+
+        $values = [
+            'app_name' => trim(preg_replace('/\s+/u', ' ', $validated['appName'])),
+            'app_description' => trim(preg_replace('/\s+/u', ' ', $validated['appDescription'])),
+        ];
+        $changed = collect($values)->filter(fn ($value, string $key) => $value !== Setting::get($key))->keys()->all();
+        Setting::put($values);
+        [$this->appName, $this->appDescription] = [$values['app_name'], $values['app_description']];
+
+        if ($changed !== []) {
+            Audit::log('system.settings_updated', null, 'Mengubah identitas aplikasi', ['kunci' => $changed, 'nama' => $values['app_name']]);
+        }
+
+        $this->dispatch('toast', type: 'success', message: 'Identitas aplikasi tersimpan. Muat ulang halaman untuk melihat nama baru.');
     }
 
     public function save(): void
@@ -225,6 +261,58 @@ new #[Layout('layouts.app', ['header' => 'Pengaturan', 'subtitle' => 'Administra
 }; ?>
 
 <div class="flex flex-col gap-5" style="max-width:900px">
+    <form wire:submit="saveApplication" class="card animate-fadeUp">
+        <div class="card-header"><div class="card-title"><i class="fa-solid fa-window-maximize a-text"></i>Identitas Aplikasi</div></div>
+        <div class="card-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:start">
+            <div style="display:flex;flex-direction:column;gap:14px">
+                <div>
+                    <label class="f-label" for="setting-app-name">Nama Aplikasi</label>
+                    <input id="setting-app-name" type="text" class="f-input @error('appName') is-invalid @enderror" wire:model.live.debounce.300ms="appName" maxlength="60" style="width:100%" placeholder="mis. SIMHIT UM Kendari">
+                    <div class="f-hint">Tampil di judul tab browser, saat tautan dibagikan (WhatsApp, Facebook, X, Telegram), dan sebagai nama pengirim email.</div>
+                    @error('appName') <div class="f-error">{{ $message }}</div> @enderror
+                </div>
+                <div x-data="{ length: @js(mb_strlen($appDescription)) }">
+                    <label class="f-label" for="setting-app-description">Deskripsi Aplikasi</label>
+                    <textarea id="setting-app-description" rows="4" class="f-input @error('appDescription') is-invalid @enderror" wire:model.live.debounce.300ms="appDescription" maxlength="300" style="width:100%;resize:vertical"
+                        x-on:input="length = $event.target.value.length"></textarea>
+                    <div class="f-hint" style="display:flex;justify-content:space-between;gap:8px">
+                        <span>Meta deskripsi untuk mesin pencari dan pratinjau tautan. Ideal 120–160 karakter.</span>
+                        <span x-text="`${length}/300`" :style="length > 160 ? 'color:#d97706' : ''"></span>
+                    </div>
+                    @error('appDescription') <div class="f-error">{{ $message }}</div> @enderror
+                </div>
+            </div>
+
+            <div>
+                <div class="f-label">Pratinjau saat tautan dibagikan</div>
+                <div style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface2)">
+                    <div style="display:flex;gap:12px;padding:12px;align-items:flex-start">
+                        <div style="width:64px;height:64px;border-radius:10px;flex-shrink:0;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);overflow:hidden">
+                            @if ($hasLogo)
+                                <img src="{{ route('settings.logo', ['v' => $logoVersion]) }}" alt="" style="max-width:100%;max-height:100%;object-fit:contain">
+                            @else
+                                <x-application-logo :size="40" />
+                            @endif
+                        </div>
+                        <div class="min-w-0">
+                            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px">{{ parse_url(config('app.url'), PHP_URL_HOST) ?: 'domain-anda' }}</div>
+                            <div style="font-size:14px;font-weight:700;margin-top:2px;overflow-wrap:anywhere">{{ $appName !== '' ? $appName : 'Nama aplikasi' }}</div>
+                            <div style="font-size:12.5px;color:var(--sub);margin-top:3px;line-height:1.5;overflow-wrap:anywhere">{{ Str::limit($appDescription !== '' ? $appDescription : 'Deskripsi aplikasi', 160) }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="f-hint">
+                    Gambar pratinjau memakai <strong>Logo Institusi</strong> di bawah. Aplikasi chat menyimpan pratinjau lama beberapa waktu, jadi perubahan bisa baru terlihat kemudian.
+                </div>
+            </div>
+        </div>
+        <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end">
+            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="saveApplication">
+                <i class="fa-solid fa-floppy-disk"></i>Simpan Identitas Aplikasi
+            </button>
+        </div>
+    </form>
+
     <form wire:submit="save" class="flex flex-col gap-5">
         <div class="card animate-fadeUp">
             <div class="card-header"><div class="card-title"><i class="fa-solid fa-building-columns a-text"></i>Identitas Institusi</div></div>

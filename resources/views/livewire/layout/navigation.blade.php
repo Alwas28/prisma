@@ -38,11 +38,9 @@ new class extends Component
     <!-- Logo -->
     <div style="display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--border);flex-shrink:0">
         <x-application-logo size="38" />
-        <div>
-            <div class="font-display" style="font-size:17px;font-weight:700;line-height:1.1">
-                SIM<span class="a-text">HIT</span>
-            </div>
-            <div style="font-size:9.5px;color:var(--muted);letter-spacing:.3px;margin-top:1px">Hibah Internal UM Kendari</div>
+        <div class="min-w-0" style="flex:1">
+            <x-app-wordmark style="font-size:17px" />
+            <div style="font-size:9.5px;color:var(--muted);letter-spacing:.3px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="LPPM {{ \App\Models\Setting::get('institution_name') }}">LPPM {{ \App\Models\Setting::get('institution_name') }}</div>
         </div>
     </div>
 

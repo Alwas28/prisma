@@ -146,6 +146,49 @@ class SystemAdministrationTest extends TestCase
 
     // ── Pengaturan ───────────────────────────────────────────────
 
+    public function test_application_name_and_description_drive_titles_and_share_meta_tags(): void
+    {
+        $original = config('app.name');
+        $this->get(route('home'))->assertOk()->assertSee('<title>Portal Riset — '.e($original).'</title>', false);
+
+        $this->actingAs($this->superAdmin());
+        Volt::test('admin.settings.index')
+            ->assertSet('appName', $original)
+            ->set('appName', 'ab')
+            ->set('appDescription', 'pendek')
+            ->call('saveApplication')
+            ->assertHasErrors(['appName', 'appDescription'])
+            ->set('appName', '  Portal   Hibah LPPM  ')
+            ->set('appDescription', 'Sistem hibah internal penelitian & pengabdian kepada masyarakat UM Kendari.')
+            ->call('saveApplication')
+            ->assertHasNoErrors()
+            ->assertSee('Portal Hibah LPPM');
+
+        $this->assertSame('Portal Hibah LPPM', Setting::get('app_name'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'system.settings_updated', 'description' => 'Mengubah identitas aplikasi']);
+
+        // Diterapkan saat aplikasi boot pada permintaan berikutnya.
+        Setting::applyApplicationName();
+        $this->assertSame(['Portal Hibah LPPM', 'Portal Hibah LPPM'], [config('app.name'), config('mail.from.name')]);
+
+        auth()->logout();
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('<title>Portal Riset — Portal Hibah LPPM</title>', false)
+            ->assertSee('<meta property="og:site_name" content="Portal Hibah LPPM">', false)
+            ->assertSee('<meta name="description" content="Sistem hibah internal penelitian &amp; pengabdian kepada masyarakat UM Kendari.">', false)
+            ->assertSee('<meta property="og:description" content="Sistem hibah internal penelitian &amp; pengabdian kepada masyarakat UM Kendari.">', false);
+
+        // Logo teks sidebar & halaman login mengikuti nama aplikasi (kata pertama biasa, sisanya warna aksen).
+        $this->get(route('login'))->assertSee('Portal <span class="a-text">Hibah LPPM</span>', false);
+        $this->actingAs($this->superAdmin())->get(route('admin.dashboard'))->assertSee('Portal <span class="a-text">Hibah LPPM</span>', false);
+
+        // Mengosongkan kembali nama memakai APP_NAME bawaan.
+        Setting::put(['app_name' => '']);
+        Setting::applyApplicationName();
+        $this->assertSame($original, config('app.name'));
+    }
+
     public function test_settings_are_saved_and_used_on_printed_documents(): void
     {
         Storage::fake('local');
