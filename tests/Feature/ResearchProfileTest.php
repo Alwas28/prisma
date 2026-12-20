@@ -209,6 +209,56 @@ class ResearchProfileTest extends TestCase
             ->assertHasErrors('scholarFile');
     }
 
+    public function test_google_scholar_profile_page_imports_citations_and_updates_only_unverified_records(): void
+    {
+        $dosen = User::factory()->withRole(Role::DOSEN)->create();
+        $draft = ResearchRecord::factory()->for($dosen)->create(['title' => 'Model Prediksi Panen Udang', 'doi' => null, 'citations' => null, 'verified_at' => null]);
+        $verified = ResearchRecord::factory()->for($dosen)->create(['title' => 'Sensor Salinitas Tambak', 'doi' => null, 'citations' => 2, 'verified_at' => now()]);
+        $this->actingAs($dosen);
+
+        $row = fn (string $title, string $cited, string $year) => '<tr class="gsc_a_tr"><td class="gsc_a_t"><a href="https://scholar.google.com/citations?view_op=view_citation" class="gsc_a_at">'.$title.'</a><div class="gs_gray">A Rahman, D Sari, ...</div><div class="gs_gray">Jurnal Perikanan 5 (1), 1-9<span class="gs_oph">, '.$year.'</span></div></td><td class="gsc_a_c"><a class="gsc_a_ac gs_ibl">'.$cited.'</a></td><td class="gsc_a_y"><span class="gsc_a_h gsc_a_hc gs_ibl">'.$year.'</span></td></tr>';
+        $page = '<!DOCTYPE html><html><head><style>@media(print){a{}}</style></head><body><table><tbody>'
+            .$row('Analisis Kualitas Air &amp; Produktivitas Tambak – Studi Kasus', '17', '2024')
+            .$row('Model Prediksi Panen Udang', '4', '2022')
+            .$row('Sensor Salinitas Tambak', '99', '2021')
+            .$row('Karya Yang Belum Pernah Disitasi', '', '2025')
+            .'</tbody></table></body></html>';
+
+        Volt::test('research.sync')
+            ->set('scholarFile', UploadedFile::fake()->createWithContent('profil.html', $page))
+            ->assertHasNoErrors()
+            ->assertCount('candidates', 4)
+            ->assertSet('selected', ['0', '3'])
+            ->assertSee('17 sitasi')
+            ->call('claim');
+
+        $article = $dosen->researchRecords()->where('year', 2024)->where('citations', 17)->sole();
+        $this->assertSame(
+            ['Analisis Kualitas Air & Produktivitas Tambak – Studi Kasus', 'A Rahman, D Sari', 'Jurnal Perikanan'],
+            [$article->title, $article->authors, $article->venue],
+        );
+        $this->assertSame(0, $dosen->researchRecords()->where('title', 'Karya Yang Belum Pernah Disitasi')->sole()->citations);
+        $this->assertSame(4, $draft->fresh()->citations);
+        $this->assertSame(2, $verified->fresh()->citations);
+    }
+
+    public function test_scholar_csv_reads_citation_columns_and_explains_when_they_are_missing(): void
+    {
+        $this->actingAs(User::factory()->withRole(Role::DOSEN)->create());
+
+        $publishOrPerish = "Cites,Authors,Title,Year,Source,Publisher,ArticleURL\n12,\"A Rahman, D Sari\",Model Prediksi Panen Udang,2022,Jurnal Informatika,UMK,https://example.org/1\n";
+        $component = Volt::test('research.sync')->set('scholarFile', UploadedFile::fake()->createWithContent('pop.csv', $publishOrPerish));
+        $candidate = $component->get('candidates')[0];
+        $this->assertSame([12, 'A Rahman, D Sari', 'Jurnal Informatika'], [$candidate['citations'], $candidate['authors'], $candidate['venue']]);
+
+        $resavedByExcel = "Authors;Title;Publication;Volume;Number;Pages;Year;Publisher\n\"A Rahman; D Sari\";Model Prediksi Panen Udang;Jurnal Informatika;2;1;10-20;2022;\n";
+        $component = Volt::test('research.sync')
+            ->set('scholarFile', UploadedFile::fake()->createWithContent('citations.csv', $resavedByExcel))
+            ->assertSee('tidak memuat jumlah sitasi');
+        $this->assertNull($component->get('candidates')[0]['citations']);
+        $this->assertSame('A Rahman, D Sari', $component->get('candidates')[0]['authors']);
+    }
+
     public function test_manual_records_use_doi_lookup_and_respect_ownership_and_verification(): void
     {
         Http::preventStrayRequests();

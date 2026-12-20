@@ -4,14 +4,31 @@ namespace App\Support\Research;
 
 use App\Enums\ResearchRecordSource;
 use App\Enums\ResearchRecordType;
+use DOMDocument;
+use DOMXPath;
 
 /**
- * Membaca berkas ekspor profil Google Scholar (BibTeX atau CSV) menjadi kandidat rekam riset.
- * Google Scholar tidak menyediakan API, sehingga dosen mengekspor sendiri dari profilnya.
+ * Membaca berkas Google Scholar (halaman profil yang disimpan, BibTeX, atau CSV) menjadi kandidat rekam riset.
+ * Google Scholar tidak menyediakan API, sehingga dosen mengambil berkasnya sendiri dari profilnya.
+ * Ekspor BibTeX/CSV Scholar tidak memuat sitasi; angkanya hanya ada di halaman profil
+ * atau di CSV dari aplikasi Publish or Perish.
  */
 class ScholarFileParser
 {
     public const MAX_ENTRIES = 1000;
+
+    /** Nama kolom CSV yang diterima untuk setiap isian, menurut urutan prioritas. */
+    private const CSV_COLUMNS = [
+        'title' => ['title', 'judul'],
+        'author' => ['authors', 'author', 'penulis'],
+        'journal' => ['publication', 'source', 'journal'],
+        'publisher' => ['publisher'],
+        'year' => ['year', 'tahun'],
+        'doi' => ['doi'],
+        'issn' => ['issn'],
+        'url' => ['articleurl', 'url'],
+        'citations' => ['cites', 'citations', 'cited by', 'citedby', 'sitasi'],
+    ];
 
     /**
      * @return list<array<string, mixed>>
@@ -20,9 +37,11 @@ class ScholarFileParser
     {
         $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents);
 
-        $entries = str_contains($contents, '@') && preg_match('/@\w+\s*[{(]/', $contents)
-            ? $this->parseBibtex($contents)
-            : $this->parseCsv($contents);
+        $entries = match (true) {
+            str_contains($contents, 'gsc_a_tr') => $this->parseProfilePage($contents),
+            (bool) preg_match('/@\w+\s*[{(]/', $contents) => $this->parseBibtex($contents),
+            default => $this->parseCsv($contents),
+        };
 
         return array_slice(array_values(array_filter($entries, fn (array $entry) => mb_strlen($entry['title']) >= 5)), 0, self::MAX_ENTRIES);
     }
@@ -139,7 +158,52 @@ class ScholarFileParser
     }
 
     /**
-     * Ekspor CSV Google Scholar: Authors, Title, Publication, Volume, Number, Pages, Year, Publisher.
+     * Halaman profil Scholar yang disimpan dari browser (Ctrl+S); satu-satunya berkas Scholar yang memuat sitasi.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function parseProfilePage(string $contents): array
+    {
+        $document = new DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="UTF-8">'.mb_scrub($contents, 'UTF-8'), LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $xpath = new DOMXPath($document);
+        $hasClass = fn (string $class): string => "contains(concat(' ', normalize-space(@class), ' '), ' {$class} ')";
+        $entries = [];
+
+        foreach ($xpath->query("//tr[{$hasClass('gsc_a_tr')}]") as $row) {
+            $text = fn (string $path): string => trim(preg_replace('/\s+/u', ' ', (string) $xpath->evaluate("string({$path})", $row)));
+            $details = "(.//div[{$hasClass('gs_gray')}])";
+            $venue = $text("{$details}[2]");
+            $venueYear = $text("{$details}[2]//span[{$hasClass('gs_oph')}]");
+
+            if ($venueYear !== '' && str_ends_with($venue, $venueYear)) {
+                $venue = substr($venue, 0, -strlen($venueYear));
+            }
+
+            $url = $text(".//a[{$hasClass('gsc_a_at')}]/@href");
+
+            $entries[] = $this->candidate(ResearchRecordType::Article, [
+                'title' => $text(".//a[{$hasClass('gsc_a_at')}]"),
+                'author' => trim($text("{$details}[1]"), ' .,…'),
+                // "Jurnal Perikanan 5 (1), 1-9" → "Jurnal Perikanan"
+                'journal' => trim(preg_replace('/\s+\d+\s*(\([^)]*\))?\s*(,.*)?$/u', '', $venue), ' ,…'),
+                'year' => $text(".//td[{$hasClass('gsc_a_y')}]"),
+                'url' => str_starts_with($url, 'https://scholar.google.') ? $url : '',
+                // Kolom sitasi yang kosong di profil Scholar berarti belum disitasi.
+                'citations' => $text(".//a[{$hasClass('gsc_a_ac')}]") ?: '0',
+            ], authorsSeparator: ',');
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Ekspor CSV Google Scholar (Authors, Title, Publication, Volume, Number, Pages, Year, Publisher)
+     * atau Publish or Perish (Cites, Authors, Title, Year, Source, …).
      *
      * @return list<array<string, mixed>>
      */
@@ -151,11 +215,14 @@ class ScholarFileParser
 
         $header = null;
         $entries = [];
+        $firstLine = strtok($contents, "\r\n") ?: '';
+        // Excel berbahasa Indonesia menyimpan ulang CSV dengan titik koma.
+        $delimiter = collect([',', ';', "\t"])->sortByDesc(fn (string $character) => substr_count($firstLine, $character))->first();
 
-        while (($row = fgetcsv($stream, escape: '')) !== false) {
+        while (($row = fgetcsv($stream, separator: $delimiter, escape: '')) !== false) {
             if ($header === null) {
                 $header = array_map(fn ($column) => strtolower(trim((string) $column)), $row);
-                if (! in_array('title', $header, true)) {
+                if (array_intersect(self::CSV_COLUMNS['title'], $header) === []) {
                     break;
                 }
 
@@ -164,14 +231,15 @@ class ScholarFileParser
 
             $values = array_combine($header, array_pad(array_slice($row, 0, count($header)), count($header), ''));
 
-            if (filled($values['title'] ?? null)) {
-                $entries[] = $this->candidate(ResearchRecordType::Article, [
-                    'title' => $values['title'],
-                    'author' => $values['authors'] ?? '',
-                    'journal' => $values['publication'] ?? '',
-                    'publisher' => $values['publisher'] ?? '',
-                    'year' => $values['year'] ?? '',
-                ], authorsSeparator: ';');
+            $fields = array_map(
+                fn (array $columns) => (string) collect($columns)->map(fn (string $column) => $values[$column] ?? null)->first(fn ($value) => filled($value)),
+                self::CSV_COLUMNS,
+            );
+
+            if (filled($fields['title'])) {
+                // Scholar memisahkan penulis dengan titik koma, Publish or Perish dengan koma.
+                $separator = isset($values['cites']) && ! str_contains($fields['author'], ';') ? ',' : ';';
+                $entries[] = $this->candidate(ResearchRecordType::Article, $fields, $separator);
             }
         }
 
@@ -201,6 +269,7 @@ class ScholarFileParser
             'issn' => $fields['issn'] ?? null,
             'isbn' => $fields['isbn'] ?? null,
             'url' => $fields['url'] ?? null,
+            'citations' => preg_match('/^\d+$/', $citations = preg_replace('/[\s.,*]/', '', (string) ($fields['citations'] ?? ''))) ? (int) $citations : null,
         ];
     }
 

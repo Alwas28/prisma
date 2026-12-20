@@ -93,6 +93,48 @@ class ResearchImporter
     }
 
     /**
+     * Perbarui sitasi rekam yang sudah ada dari berkas Google Scholar, dicocokkan lewat DOI atau judul.
+     * Berkas diunggah dosen sendiri, jadi rekam yang sudah terverifikasi tidak diubah.
+     *
+     * @param  list<array<string, mixed>>  $candidates
+     * @return array{updated: int, locked: int}
+     */
+    public static function refreshUnverifiedCitations(User $user, array $candidates): array
+    {
+        $citations = [];
+        foreach ($candidates as $candidate) {
+            if (isset($candidate['citations'])) {
+                foreach (ResearchRecord::fingerprints($candidate) as $key) {
+                    $citations[$key] ??= (int) $candidate['citations'];
+                }
+            }
+        }
+
+        $result = ['updated' => 0, 'locked' => 0];
+
+        if ($citations === []) {
+            return $result;
+        }
+
+        foreach ($user->researchRecords()->get() as $record) {
+            $key = collect(ResearchRecord::fingerprints($record))->first(fn (string $key) => isset($citations[$key]));
+
+            if ($key === null || $record->citations === $citations[$key]) {
+                continue;
+            }
+
+            if ($record->isVerified()) {
+                $result['locked']++;
+            } else {
+                $record->update(['citations' => $citations[$key]]);
+                $result['updated']++;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
      * Simpan kandidat terpilih sebagai rekam riset; duplikat dilewati.
      *
      * @param  list<array<string, mixed>>  $candidates

@@ -126,9 +126,9 @@ new class extends Component
     public function updatedScholarFile(ScholarFileParser $parser): void
     {
         $this->validate([
-            'scholarFile' => ['required', 'file', 'extensions:bib,csv,txt', 'max:2048'],
+            'scholarFile' => ['required', 'file', 'extensions:html,htm,bib,csv,txt', 'max:5120'],
         ], [
-            'scholarFile.extensions' => 'Unggah berkas ekspor Google Scholar berformat BibTeX (.bib) atau CSV.',
+            'scholarFile.extensions' => 'Unggah halaman profil Google Scholar (.html), BibTeX (.bib), atau CSV.',
         ], ['scholarFile' => 'berkas Google Scholar']);
 
         $candidates = $parser->parse((string) file_get_contents($this->scholarFile->getRealPath()));
@@ -141,9 +141,21 @@ new class extends Component
         }
 
         $this->profile()->markSynced(ResearchRecordSource::Scholar);
-        Audit::log('research.synced', $this->profile(), 'Impor berkas Google Scholar ('.count($candidates).' karya terbaca)', ['sumber' => 'scholar', 'ditemukan' => count($candidates)]);
+        $citations = ResearchImporter::refreshUnverifiedCitations($this->user(), $candidates);
+        Audit::log('research.synced', $this->profile(), 'Impor berkas Google Scholar ('.count($candidates).' karya terbaca)', ['sumber' => 'scholar', 'ditemukan' => count($candidates), 'sitasi_diperbarui' => $citations['updated']]);
 
-        $this->openPreview('Google Scholar', $candidates, count($candidates) >= ScholarFileParser::MAX_ENTRIES ? 'Hanya '.ScholarFileParser::MAX_ENTRIES.' entri pertama yang dibaca.' : null);
+        if ($citations['updated'] > 0) {
+            $this->dispatch('research-updated');
+        }
+
+        $this->openPreview('Google Scholar', $candidates, implode(' ', array_filter([
+            count($candidates) >= ScholarFileParser::MAX_ENTRIES ? 'Hanya '.ScholarFileParser::MAX_ENTRIES.' entri pertama yang dibaca.' : null,
+            collect($candidates)->every(fn (array $candidate) => $candidate['citations'] === null)
+                ? 'Berkas ini tidak memuat jumlah sitasi, karena ekspor BibTeX/CSV Google Scholar memang tidak menyertakannya. Agar sitasi terbaca, simpan halaman profil Scholar Anda (Ctrl+S) lalu unggah berkas .html-nya.'
+                : null,
+            $citations['updated'] > 0 ? "Jumlah sitasi {$citations['updated']} rekam yang sudah ada diperbarui." : null,
+            $citations['locked'] > 0 ? "Sitasi {$citations['locked']} rekam terverifikasi berbeda dan tidak diubah; hubungi LPPM bila perlu diperbarui." : null,
+        ])) ?: null);
     }
 
     public function syncSister(SisterClient $sister): void
@@ -268,22 +280,23 @@ new class extends Component
         <div x-data="{ help: false }" style="border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px">
             <div style="font-size:14px;font-weight:700"><i class="fa-brands fa-google-scholar" style="color:#4285f4"></i> Google Scholar</div>
             <div style="font-size:12px;color:var(--sub);flex:1">
-                Unggah berkas ekspor BibTeX/CSV dari profil Scholar.
+                Unggah halaman profil Scholar agar publikasi dan jumlah sitasinya terbaca.
                 <button type="button" class="link" style="background:none;border:0;padding:0;font-size:12px" @click="help = ! help">Caranya?</button>
             </div>
             <ol x-show="help" x-cloak style="font-size:12px;color:var(--sub);padding-left:18px;list-style:decimal;margin:0">
                 <li>Buka profil Google Scholar Anda{!! $profile->scholarUrl() ? ' (<a href="'.e($profile->scholarUrl()).'" target="_blank" rel="noopener" class="link">buka</a>)' : '' !!}.</li>
-                <li>Centang kotak di judul kolom untuk memilih semua artikel.</li>
-                <li>Klik <strong>Ekspor</strong> → <strong>BibTeX</strong>, lalu simpan berkasnya.</li>
-                <li>Unggah berkas tersebut di sini.</li>
+                <li>Di bawah daftar artikel, klik <strong>Tampilkan lainnya</strong> sampai semua artikel muncul.</li>
+                <li>Tekan <strong>Ctrl+S</strong>, pilih jenis <strong>Halaman web, lengkap</strong>, lalu simpan.</li>
+                <li>Unggah berkas <strong>.html</strong> tersebut di sini.</li>
             </ol>
+            <div x-show="help" x-cloak style="font-size:11.5px;color:var(--muted)">Ekspor BibTeX/CSV juga diterima, tetapi Google Scholar tidak menyertakan sitasi di dalamnya.</div>
             @if ($at = $profile->syncedAt(App\Enums\ResearchRecordSource::Scholar))
                 <div style="font-size:11px;color:var(--muted)">Terakhir: {{ $at->diffForHumans() }}</div>
             @endif
             <label class="btn btn-secondary" style="padding:7px 14px;font-size:12.5px;cursor:pointer;justify-content:center">
                 <i class="fa-solid fa-upload" wire:loading.remove wire:target="scholarFile"></i>
-                <i class="fa-solid fa-spinner fa-spin" wire:loading wire:target="scholarFile"></i>Unggah BibTeX / CSV
-                <input type="file" accept=".bib,.csv,.txt" wire:model="scholarFile" style="display:none">
+                <i class="fa-solid fa-spinner fa-spin" wire:loading wire:target="scholarFile"></i>Unggah Berkas Scholar
+                <input type="file" accept=".html,.htm,.bib,.csv,.txt" wire:model="scholarFile" style="display:none">
             </label>
             @error('scholarFile') <div class="f-error">{{ $message }}</div> @enderror
         </div>
