@@ -209,7 +209,7 @@ new #[Layout('layouts.app', ['header' => 'Rekap Riset Dosen', 'subtitle' => 'Lap
             <div class="card-header">
                 <div>
                     <div class="card-title"><i class="fa-solid fa-table a-text"></i>Penelitian & PkM per Sumber Pembiayaan (LKPS)</div>
-                    <div style="font-size:11.5px;color:var(--muted);margin-top:2px">Jumlah judul TS-2 s.d. TS menurut tahun mulai; termasuk hibah internal SIMHIT. Tidak terpengaruh filter tahun.</div>
+                    <div style="font-size:11.5px;color:var(--muted);margin-top:2px">Jumlah judul TS-2 s.d. TS menurut tahun mulai; termasuk hibah internal {{ config('app.name') }}. Tidak terpengaruh filter tahun.</div>
                 </div>
             </div>
             <div style="overflow-x:auto">
@@ -251,7 +251,7 @@ new #[Layout('layouts.app', ['header' => 'Rekap Riset Dosen', 'subtitle' => 'Lap
             <div class="card-header">
                 <div>
                     <div class="card-title"><i class="fa-solid fa-hand-holding-dollar a-text"></i>Penelitian & PkM per Sumber Pendanaan</div>
-                    <div style="font-size:11.5px;color:var(--muted);margin-top:2px">Jumlah judul{{ $sinceYear !== '' ? ' sejak '.$sinceYear : '' }}, termasuk hibah internal SIMHIT</div>
+                    <div style="font-size:11.5px;color:var(--muted);margin-top:2px">Jumlah judul{{ $sinceYear !== '' ? ' sejak '.$sinceYear : '' }}, termasuk hibah internal {{ config('app.name') }}</div>
                 </div>
             </div>
             <div class="card-body">

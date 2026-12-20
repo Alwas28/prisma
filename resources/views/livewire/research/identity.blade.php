@@ -216,7 +216,7 @@ new class extends Component
                     <label class="switch" style="grid-column:1/-1">
                         <span>
                             <span style="display:block;font-size:13px;font-weight:600">Tampilkan profil saya di Portal Riset</span>
-                            <span style="display:block;font-size:11.5px;color:var(--muted)">Bila dimatikan, nama, foto, kepakaran, dan karya Anda tidak muncul di beranda, Direktori Riset, maupun profil publik. Data tetap tersimpan dan dipakai di SIMHIT (proposal, rekap LPPM).</span>
+                            <span style="display:block;font-size:11.5px;color:var(--muted)">Bila dimatikan, nama, foto, kepakaran, dan karya Anda tidak muncul di beranda, Direktori Riset, maupun profil publik. Data tetap tersimpan dan dipakai di {{ config('app.name') }} (proposal, rekap LPPM).</span>
                         </span>
                         <input type="checkbox" wire:model="show_in_portal">
                         <span class="switch-track"></span>

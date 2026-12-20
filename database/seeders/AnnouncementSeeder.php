@@ -19,7 +19,7 @@ class AnnouncementSeeder extends Seeder
         $announcements = [
             [
                 'title' => 'Sosialisasi Hibah Internal Tahun Anggaran Berjalan',
-                'body' => "Seluruh dosen diundang mengikuti sosialisasi skema hibah penelitian dan PkM internal.\nMateri mencakup tata cara pengisian proposal, RAB, dan pengukuran TKT di SIMHIT.\n\nPanduan lengkap: https://umkendari.ac.id",
+                'body' => "Seluruh dosen diundang mengikuti sosialisasi skema hibah penelitian dan PkM internal.\nMateri mencakup tata cara pengisian proposal, RAB, dan pengukuran TKT di ".config('app.name').".\n\nPanduan lengkap: https://umkendari.ac.id",
                 'audience' => null,
                 'is_pinned' => true,
                 'published_at' => now()->subDays(3),

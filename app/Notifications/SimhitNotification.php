@@ -62,17 +62,21 @@ class SimhitNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
+        // Email dibuat oleh queue worker yang berjalan lama; pastikan nama aplikasi terbaru yang dipakai.
+        Setting::applyApplicationName();
+        $appName = config('app.name');
+
         $mail = (new MailMessage)
-            ->subject("[SIMHIT] {$this->title}")
+            ->subject("[{$appName}] {$this->title}")
             ->greeting("Yth. {$notifiable->name},")
             ->line($this->message);
 
         if ($this->path) {
-            $mail->action('Buka SIMHIT', url($this->path));
+            $mail->action("Buka {$appName}", url($this->path));
         }
 
         return $mail
-            ->line('Anda menerima email ini karena terdaftar sebagai pengguna SIMHIT. Notifikasi email dapat dimatikan di halaman Profil.')
+            ->line("Anda menerima email ini karena terdaftar sebagai pengguna {$appName}. Notifikasi email dapat dimatikan di halaman Profil.")
             ->salutation('Salam, '.Setting::get('lppm_name').' '.Setting::get('institution_name'));
     }
 

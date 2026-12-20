@@ -106,7 +106,7 @@ new #[Layout('layouts.public')] class extends Component
                         @if ($isOwner)
                             <a href="{{ route('research.profile') }}" class="btn btn-primary" style="padding:6px 12px;font-size:12px"><i class="fa-solid fa-pen"></i>Kelola Profil Riset</a>
                         @elseif ($canManage)
-                            <a href="{{ route('research.show', $user) }}" class="btn btn-primary" style="padding:6px 12px;font-size:12px"><i class="fa-solid fa-shield-halved"></i>Lihat di SIMHIT</a>
+                            <a href="{{ route('research.show', $user) }}" class="btn btn-primary" style="padding:6px 12px;font-size:12px"><i class="fa-solid fa-shield-halved"></i>Lihat di {{ config('app.name') }}</a>
                         @endif
                     </div>
                 </div>

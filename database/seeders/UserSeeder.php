@@ -15,7 +15,7 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         $accounts = [
-            ['name' => 'Administrator SIMHIT', 'email' => 'admin@umkendari.ac.id', 'roles' => [Role::SUPER_ADMIN]],
+            ['name' => 'Administrator Sistem', 'email' => 'admin@umkendari.ac.id', 'roles' => [Role::SUPER_ADMIN]],
             ['name' => 'Admin LPPM', 'email' => 'lppm@umkendari.ac.id', 'roles' => [Role::ADMIN_LPPM]],
             ['name' => 'Prof. Dr. Pimpinan Universitas, M.Si.', 'email' => 'pimpinan@umkendari.ac.id', 'nidn' => '0901010001', 'roles' => [Role::PIMPINAN]],
             ['name' => 'Dr. Dosen Pengusul, S.T., M.T.', 'email' => 'dosen@umkendari.ac.id', 'nidn' => '0901010002', 'phone' => '081234567890', 'roles' => [Role::DOSEN]],

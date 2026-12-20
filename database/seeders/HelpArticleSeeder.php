@@ -33,13 +33,13 @@ class HelpArticleSeeder extends Seeder
 
         return [
             [
-                'slug' => 'mengenal-simhit',
+                'slug' => 'mengenal-aplikasi',
                 'category' => 'memulai',
-                'title' => 'Mengenal SIMHIT dan alur hibah internal',
+                'title' => 'Mengenal {aplikasi} dan alur hibah internal',
                 'summary' => 'Gambaran singkat alur hibah dari pembukaan sampai penutupan, serta peran setiap pengguna.',
                 'audience' => null,
                 'body' => <<<'MD'
-SIMHIT adalah sistem untuk mengelola hibah internal **penelitian** dan **pengabdian kepada masyarakat (PkM)** di LPPM.
+{aplikasi} adalah sistem untuk mengelola hibah internal **penelitian** dan **pengabdian kepada masyarakat (PkM)** di LPPM.
 
 ## Alur hibah
 
@@ -76,7 +76,7 @@ MD,
                 'body' => <<<'MD'
 ## Masuk ke sistem
 
-Buka halaman **Masuk SIMHIT**, lalu isi email dan kata sandi. Bila lupa kata sandi, gunakan tautan **Lupa kata sandi** untuk menerima tautan atur ulang lewat email.
+Buka halaman **Masuk {aplikasi}**, lalu isi email dan kata sandi. Bila lupa kata sandi, gunakan tautan **Lupa kata sandi** untuk menerima tautan atur ulang lewat email.
 
 ## Melengkapi profil
 
@@ -286,7 +286,7 @@ MD,
 Pada kartu **Sinkronisasi Data** di Profil Riset:
 
 - **ORCID & OpenAlex**: klik **Sinkronkan**. Publikasi ber-DOI dan jumlah sitasi ditarik berdasarkan ORCID Anda.
-- **Google Scholar**: Scholar tidak menyediakan API. Buka profil Scholar, centang semua artikel, pilih **Ekspor → BibTeX**, lalu unggah berkasnya.
+- **Google Scholar**: Scholar tidak menyediakan API. Buka profil Scholar, klik **Tampilkan lainnya** sampai semua artikel muncul, tekan **Ctrl+S** (jenis *Halaman web, lengkap*), lalu unggah berkas **.html**-nya. Ekspor BibTeX/CSV juga diterima, tetapi Scholar tidak menyertakan jumlah sitasi di dalamnya.
 - **SISTER**: klik **Tarik dari SISTER** (aktif bila LPPM sudah mengonfigurasi koneksi). Data SISTER langsung berlabel terverifikasi.
 
 ## Pratinjau
@@ -317,7 +317,7 @@ Isi judul, tahun, **jenis HKI** (hak cipta, paten, paten sederhana, merek, desai
 4. Isi peran (ketua/anggota), skema/program, nama pemberi dana, jumlah dana, dan anggota tim.
 5. Pada **Dokumen Pendukung**, klik **Tambah Dokumen** untuk melampirkan kontrak, SK, surat tugas, laporan akhir, atau dokumen lain (opsional, bisa lebih dari satu).
 
-> Hibah internal yang dikelola lewat SIMHIT **tidak perlu** diinput; datanya tampil otomatis. Hibah internal sebelum SIMHIT dipakai diinput dengan sumber pendanaan **Internal Perguruan Tinggi**.
+> Hibah internal yang dikelola lewat {aplikasi} **tidak perlu** diinput; datanya tampil otomatis. Hibah internal sebelum {aplikasi} dipakai diinput dengan sumber pendanaan **Internal Perguruan Tinggi**.
 
 ## Luaran dari penelitian
 
@@ -346,7 +346,7 @@ NIDN, email, nomor HP, nominal dana, dan berkas bukti.
 1. Buka **Profil Riset → Ubah**.
 2. Matikan **Tampilkan profil saya di Portal Riset**, lalu simpan.
 
-Profil, foto, dan karya Anda tidak lagi muncul di portal, tetapi tetap dipakai di SIMHIT (proposal dan rekap LPPM). Anda masih dapat membuka pratinjau profil publik sendiri.
+Profil, foto, dan karya Anda tidak lagi muncul di portal, tetapi tetap dipakai di {aplikasi} (proposal dan rekap LPPM). Anda masih dapat membuka pratinjau profil publik sendiri.
 MD,
             ],
             [
@@ -402,7 +402,7 @@ Buka **Pelaksanaan → Verifikasi Rekam Riset**.
 3. Unduh dan periksa bukti, lalu **verifikasi** satu per satu atau centang beberapa rekam dan pilih **Verifikasi Terpilih**.
 4. Untuk rekam yang tidak sesuai, pilih **Tolak** dan tulis alasannya. Dosen menerima notifikasi dan dapat memperbaikinya; rekam yang diperbaiki kembali ke antrean.
 
-> Waspadai rekam penelitian manual yang menduplikasi hibah internal SIMHIT, karena dapat terhitung dua kali di rekap LKPS.
+> Waspadai rekam penelitian manual yang menduplikasi hibah internal {aplikasi}, karena dapat terhitung dua kali di rekap LKPS.
 MD,
             ],
             [
@@ -435,7 +435,7 @@ Menu **Rekap Riset Dosen** menampilkan:
 
 - Tren publikasi, HKI, penelitian, dan pengabdian per tahun.
 - Publikasi per fakultas/program studi.
-- Tabel **Penelitian & PkM per Sumber Pembiayaan (LKPS)** untuk TS-2 s.d. TS, termasuk hibah internal SIMHIT.
+- Tabel **Penelitian & PkM per Sumber Pembiayaan (LKPS)** untuk TS-2 s.d. TS, termasuk hibah internal {aplikasi}.
 - Rekap per dosen beserta kelengkapan identitas peneliti.
 
 Klik **Ekspor Excel** untuk mengunduh lembar rekap dosen, seluruh rekam riset, dan lembar **LKPS Penelitian & PkM**. Auditor fakultas hanya melihat data fakultasnya.
@@ -523,7 +523,7 @@ MD,
                 'body' => <<<'MD'
 - Pastikan **ORCID** di Profil Riset benar, dan publikasi Anda sudah tercantum di profil ORCID (bersifat publik).
 - OpenAlex hanya menemukan karya yang tertaut ke ORCID Anda; karya tanpa DOI sering tidak terbaca.
-- Untuk karya di Google Scholar, gunakan **impor berkas BibTeX/CSV**.
+- Untuk karya di Google Scholar, unggah **halaman profil Scholar (.html)** atau berkas BibTeX/CSV.
 - Karya yang tetap tidak ada dapat ditambahkan lewat **Tambah Manual**.
 - Bila muncul pesan *terlalu sering*, tunggu beberapa menit lalu coba lagi.
 MD,

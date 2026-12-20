@@ -58,7 +58,7 @@ new class extends Component
     <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
         <div>
             <div style="font-size:14px;font-weight:600">Foto Profil</div>
-            <div style="font-size:12px;color:var(--muted)">JPG/PNG/WEBP, maks. {{ \App\Support\ProfilePhoto::MAX_KILOBYTES / 1024 }} MB. Dipotong persegi otomatis; tampil di SIMHIT dan Portal Riset.</div>
+            <div style="font-size:12px;color:var(--muted)">JPG/PNG/WEBP, maks. {{ \App\Support\ProfilePhoto::MAX_KILOBYTES / 1024 }} MB. Dipotong persegi otomatis; tampil di {{ config('app.name') }} dan Portal Riset.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <label class="btn btn-secondary" style="padding:7px 14px;font-size:12.5px;cursor:pointer">

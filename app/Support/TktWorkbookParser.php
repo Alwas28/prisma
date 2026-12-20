@@ -88,14 +88,14 @@ class TktWorkbookParser
 
             if (preg_match('/\/(\d+)$/', $formula, $match) && (int) $match[1] !== count($indicators)) {
                 $notes[] = "TKT {$level}: rumus rata-rata di Excel ({$averageFormulas[$level]}) memakai pembagi {$match[1]} untuk "
-                    .count($indicators).' indikator. SIMHIT memakai rata-rata dari jumlah indikator sebenarnya.';
+                    .count($indicators).' indikator. Sistem memakai rata-rata dari jumlah indikator sebenarnya.';
             }
         }
 
         $missing = array_diff(TktCalculator::ACHIEVEMENT_OPTIONS, $options);
         if ($options !== [] && $missing !== []) {
             $notes[] = 'Daftar pilihan nilai di Excel tidak memuat '.implode('; ', array_map(fn ($value) => str_replace('.', ',', (string) ($value / 100)), $missing))
-                .'. SIMHIT tetap menyediakan pilihan 0; 0,2; 0,4; 0,6; 0,8; 1.';
+                .'. Sistem tetap menyediakan pilihan 0; 0,2; 0,4; 0,6; 0,8; 1.';
         }
 
         return $notes;

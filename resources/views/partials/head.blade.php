@@ -4,7 +4,7 @@
 
 @php
     // Nama & deskripsi aplikasi diatur Super Admin di Pengaturan; dipakai juga untuk pratinjau saat tautan dibagikan.
-    $appName = config('app.name', 'SIMHIT');
+    $appName = config('app.name');
     $pageTitle = (isset($title) && $title !== '' ? $title.' — ' : '').$appName;
     $metaDescription = Str::limit(trim((string) ($description ?? \App\Models\Setting::get('app_description'))), 300);
     $shareImage = \App\Models\Setting::get('logo_path') !== '' ? route('settings.logo') : null;

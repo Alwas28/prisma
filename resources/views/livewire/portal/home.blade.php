@@ -176,7 +176,7 @@ new #[Layout('layouts.public')] #[Title('Portal Riset')] class extends Component
                 <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start">
                     <div style="max-width:560px">
                         <h2 class="pub-section-title">Hibah Internal Penelitian & PkM</h2>
-                        <p class="pub-section-sub">Pengajuan, seleksi, pelaksanaan, dan pelaporan hibah internal dikelola melalui SIMHIT.</p>
+                        <p class="pub-section-sub">Pengajuan, seleksi, pelaksanaan, dan pelaporan hibah internal dikelola melalui {{ config('app.name') }}.</p>
                     </div>
                     <a href="{{ auth()->check() ? route('grants.open') : route('login') }}" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i>Ajukan Proposal</a>
                 </div>

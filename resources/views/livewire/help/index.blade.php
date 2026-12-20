@@ -38,14 +38,13 @@ new #[Layout('layouts.app', ['header' => 'Panduan Penggunaan', 'subtitle' => 'Pe
     public function with(): array
     {
         $term = mb_substr(trim($this->q), 0, 100);
-        $like = '%'.addcslashes($term, '%_\\').'%';
         $category = array_key_exists($this->category, HelpArticle::CATEGORIES) ? $this->category : '';
 
         $all = $this->articles()->orderBy('sort_order')->orderBy('title')->get(['id', 'category', 'title', 'slug', 'summary', 'audience', 'sort_order']);
 
         $results = $term === '' ? collect() : $this->articles()
             ->when($category !== '', fn (Builder $query) => $query->where('category', $category))
-            ->where(fn (Builder $query) => $query->where('title', 'like', $like)->orWhere('summary', 'like', $like)->orWhere('body', 'like', $like))
+            ->search($term)
             ->limit(50)
             ->get()
             ->sortBy(fn (HelpArticle $article) => [mb_stripos($article->title, $term) === false ? 1 : 0, $article->sort_order, $article->title])
@@ -70,7 +69,7 @@ new #[Layout('layouts.app', ['header' => 'Panduan Penggunaan', 'subtitle' => 'Pe
             <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
                 <div>
                     <h2 class="font-display" style="font-size:20px;font-weight:700">Ada yang bisa dibantu?</h2>
-                    <p style="font-size:13px;color:var(--sub);margin-top:4px">Cari petunjuk penggunaan SIMHIT, mulai dari mengajukan proposal hingga pelaporan.</p>
+                    <p style="font-size:13px;color:var(--sub);margin-top:4px">Cari petunjuk penggunaan {{ config('app.name') }}, mulai dari mengajukan proposal hingga pelaporan.</p>
                 </div>
                 @if ($canManage)
                     <a href="{{ route('help.manage') }}" wire:navigate class="btn btn-secondary" style="padding:7px 14px;font-size:12.5px"><i class="fa-solid fa-pen-to-square"></i>Kelola Panduan</a>

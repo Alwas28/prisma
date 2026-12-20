@@ -225,7 +225,7 @@ new #[Layout('layouts.app', ['header' => 'Verifikasi Rekam Riset', 'subtitle' =>
     <div class="card animate-fadeUp d1" wire:loading.class="opacity-60">
         @if ($status === 'menunggu')
             <div class="card-header">
-                <div style="font-size:12.5px;color:var(--sub)">Rekam yang memiliki dokumen pendukung tampil lebih dulu. Data SISTER dan hibah internal SIMHIT sudah terverifikasi otomatis.</div>
+                <div style="font-size:12.5px;color:var(--sub)">Rekam yang memiliki dokumen pendukung tampil lebih dulu. Data SISTER dan hibah internal {{ config('app.name') }} sudah terverifikasi otomatis.</div>
                 <button type="button" class="btn btn-primary" style="padding:7px 14px;font-size:12.5px" wire:click="verifySelected" @disabled($selected === []) wire:confirm="Verifikasi semua rekam yang dipilih?">
                     <i class="fa-solid fa-circle-check"></i>Verifikasi Terpilih (<span x-text="$wire.selected.length"></span>)
                 </button>

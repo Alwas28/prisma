@@ -4,8 +4,6 @@ use App\Livewire\Forms\HelpArticleForm;
 use App\Models\HelpArticle;
 use App\Models\Role;
 use App\Support\Audit;
-use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -120,20 +118,18 @@ new #[Layout('layouts.app', ['header' => 'Kelola Panduan', 'subtitle' => 'Pandua
 
     public function with(): array
     {
-        $like = '%'.addcslashes(trim($this->search), '%_\\').'%';
-
         return [
             'articles' => HelpArticle::query()
                 ->with('editor')
                 ->when(array_key_exists($this->category, HelpArticle::CATEGORIES), fn ($query) => $query->where('category', $this->category))
-                ->when(trim($this->search) !== '', fn ($query) => $query->where(fn ($query) => $query->where('title', 'like', $like)->orWhere('body', 'like', $like)))
+                ->when(trim($this->search) !== '', fn ($query) => $query->search($this->search))
                 ->orderByRaw('case category '.collect(array_keys(HelpArticle::CATEGORIES))->map(fn ($key, $index) => "when '{$key}' then {$index}")->implode(' ').' else 99 end')
                 ->orderBy('sort_order')
                 ->orderBy('title')
                 ->paginate(20),
             'roles' => Role::definitions(),
             'previewHtml' => $this->showForm && $this->preview
-                ? new HtmlString(Str::markdown($this->form->body, ['html_input' => 'strip', 'allow_unsafe_links' => false, 'max_nesting_level' => 20]))
+                ? (new HelpArticle(['body' => $this->form->body]))->bodyHtml()
                 : null,
         ];
     }
@@ -241,6 +237,7 @@ new #[Layout('layouts.app', ['header' => 'Kelola Panduan', 'subtitle' => 'Pandua
                         <code>[teks](https://tautan)</code>, <code>&gt; catatan</code>, dan tabel <code>| a | b |</code>. HTML mentah tidak diizinkan.
                     </div>
                     @error('form.body') <div class="f-error">{{ $message }}</div> @enderror
+                    <div style="font-size:11.5px;color:var(--muted);margin-top:4px">Tulis <code>{{ App\Models\HelpArticle::APP_NAME_PLACEHOLDER }}</code> di judul, ringkasan, atau isi untuk menampilkan nama aplikasi ({{ config('app.name') }}).</div>
                 </div>
 
                 <div>

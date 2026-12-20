@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Announcement;
 use App\Models\HelpArticle;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\HelpArticleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,6 +59,32 @@ class HelpArticleTest extends TestCase
             ->assertDontSeeHtml('<script>')
             ->set('q', '<b>x</b>')
             ->assertDontSeeHtml('<b>x</b>');
+    }
+
+    public function test_application_name_placeholder_follows_settings_and_stays_editable(): void
+    {
+        Setting::put(['app_name' => 'PRISMA & Riset']);
+        Setting::applyApplicationName();
+        $article = HelpArticle::factory()->create(['title' => 'Mengenal {aplikasi}', 'body' => 'Selamat datang di **{aplikasi}**.']);
+        $this->actingAs(User::factory()->withRole(Role::ADMIN_LPPM)->create());
+
+        $this->assertStringContainsString('<strong>PRISMA &amp; Riset</strong>', $article->bodyHtml()->toHtml());
+        Volt::test('help.index')->set('q', 'prisma')->assertSee('1 hasil')->assertSee('Mengenal PRISMA & Riset')->assertDontSee('{aplikasi}');
+        Volt::test('help.manage')->call('edit', $article->id)->assertSet('form.title', 'Mengenal {aplikasi}')->call('save')->assertHasNoErrors();
+        $this->assertSame('Mengenal {aplikasi}', $article->fresh()->getRawOriginal('title'));
+    }
+
+    public function test_migration_replaces_old_name_in_stored_content(): void
+    {
+        Setting::put(['app_name' => 'PRISMA']);
+        $article = HelpArticle::factory()->create(['title' => 'Mengenal SIMHIT', 'slug' => 'mengenal-simhit', 'body' => 'SIMHIT adalah sistem hibah.']);
+        $announcement = Announcement::factory()->create(['body' => 'Isi proposal di SIMHIT.']);
+
+        (require glob(database_path('migrations/*_replace_hardcoded_app_name_in_content.php'))[0])->up();
+
+        $article->refresh();
+        $this->assertSame(['Mengenal {aplikasi}', 'mengenal-aplikasi', '{aplikasi} adalah sistem hibah.'], [$article->getRawOriginal('title'), $article->slug, $article->body]);
+        $this->assertSame('Isi proposal di PRISMA.', $announcement->fresh()->body);
     }
 
     public function test_markdown_is_rendered_without_raw_html_or_unsafe_links(): void

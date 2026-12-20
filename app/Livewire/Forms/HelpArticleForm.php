@@ -66,9 +66,9 @@ class HelpArticleForm extends Form
     public function setArticle(HelpArticle $article): void
     {
         $this->article = $article;
-        $this->title = $article->title;
+        $this->title = (string) $article->getRawOriginal('title');
         $this->category = $article->category;
-        $this->summary = (string) $article->summary;
+        $this->summary = (string) $article->getRawOriginal('summary');
         $this->body = $article->body;
         $this->audience = $article->audience ?? [];
         $this->sort_order = (string) $article->sort_order;

@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\HelpArticleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,13 +13,16 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 /**
- * Artikel Panduan Penggunaan SIMHIT (Markdown), dikelompokkan per kategori dan dapat dibatasi untuk role tertentu.
+ * Artikel Panduan Penggunaan (Markdown), dikelompokkan per kategori dan dapat dibatasi untuk role tertentu.
+ * Penanda {aplikasi} pada judul, ringkasan, dan isi ditampilkan sebagai nama aplikasi dari Pengaturan.
  */
 #[Fillable(['category', 'title', 'slug', 'summary', 'body', 'audience', 'sort_order', 'is_published'])]
 class HelpArticle extends Model
 {
     /** @use HasFactory<HelpArticleFactory> */
     use HasFactory;
+
+    public const APP_NAME_PLACEHOLDER = '{aplikasi}';
 
     /**
      * @var array<string, array{0: string, 1: string}> kunci => [label, ikon]
@@ -49,6 +53,24 @@ class HelpArticle extends Model
         ];
     }
 
+    /**
+     * Judul siap tampil; teks asli dengan penanda tersedia lewat getRawOriginal('title').
+     */
+    protected function title(): Attribute
+    {
+        return Attribute::get(fn (?string $value) => self::withAppName($value));
+    }
+
+    protected function summary(): Attribute
+    {
+        return Attribute::get(fn (?string $value) => self::withAppName($value));
+    }
+
+    private static function withAppName(?string $value): ?string
+    {
+        return $value === null ? null : str_replace(self::APP_NAME_PLACEHOLDER, (string) config('app.name'), $value);
+    }
+
     public function getRouteKeyName(): string
     {
         return 'slug';
@@ -70,6 +92,25 @@ class HelpArticle extends Model
             $query->whereNull('audience');
             foreach ($roles as $role) {
                 $query->orWhereJsonContains('audience', $role);
+            }
+        });
+    }
+
+    /**
+     * Cari di judul, ringkasan, dan isi; kata yang merupakan bagian nama aplikasi juga mencocokkan penandanya.
+     */
+    public function scopeSearch(Builder $query, string $term): void
+    {
+        $term = trim($term);
+        $patterns = ['%'.addcslashes($term, '%_\\').'%'];
+
+        if (mb_strlen($term) >= 3 && mb_stripos((string) config('app.name'), $term) !== false) {
+            $patterns[] = '%'.self::APP_NAME_PLACEHOLDER.'%';
+        }
+
+        $query->where(function (Builder $query) use ($patterns) {
+            foreach ($patterns as $pattern) {
+                $query->orWhere('title', 'like', $pattern)->orWhere('summary', 'like', $pattern)->orWhere('body', 'like', $pattern);
             }
         });
     }
@@ -109,11 +150,13 @@ class HelpArticle extends Model
      */
     public function bodyHtml(): HtmlString
     {
-        return new HtmlString(Str::markdown($this->body, [
+        $html = Str::markdown((string) $this->body, [
             'html_input' => 'strip',
             'allow_unsafe_links' => false,
             'max_nesting_level' => 20,
-        ]));
+        ]);
+
+        return new HtmlString(str_replace(self::APP_NAME_PLACEHOLDER, e(config('app.name')), $html));
     }
 
     /**

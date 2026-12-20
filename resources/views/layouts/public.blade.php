@@ -39,7 +39,7 @@
                     @auth
                         <a href="{{ route('dashboard') }}" class="btn btn-primary" style="padding:8px 14px;font-size:12.5px"><i class="fa-solid fa-gauge"></i><span class="pub-hide-sm">Dashboard</span></a>
                     @else
-                        <a href="{{ route('login') }}" class="btn btn-primary" style="padding:8px 14px;font-size:12.5px"><i class="fa-solid fa-right-to-bracket"></i><span class="pub-hide-sm">Masuk SIMHIT</span></a>
+                        <a href="{{ route('login') }}" class="btn btn-primary" style="padding:8px 14px;font-size:12.5px"><i class="fa-solid fa-right-to-bracket"></i><span class="pub-hide-sm" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Masuk {{ config('app.name') }}</span></a>
                     @endauth
                     <button type="button" class="icon-btn pub-menu-btn" title="Menu" @click="menu = ! menu"><i class="fa-solid fa-bars"></i></button>
                 </div>
@@ -67,7 +67,7 @@
                     <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px">
                         <a href="{{ route('directory') }}" wire:navigate class="pub-foot-link">Direktori Dosen & Kepakaran</a>
                         <a href="{{ route('directory', ['tab' => 'publikasi']) }}" wire:navigate class="pub-foot-link">Publikasi Dosen</a>
-                        <a href="{{ route('login') }}" class="pub-foot-link">SIMHIT: Hibah Internal Penelitian & PkM</a>
+                        <a href="{{ route('login') }}" class="pub-foot-link">{{ config('app.name') }}: Hibah Internal Penelitian & PkM</a>
                     </div>
                 </div>
                 <div style="font-size:12px;color:var(--muted);line-height:1.7">

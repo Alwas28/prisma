@@ -267,7 +267,7 @@ new #[Layout('layouts.app', ['header' => 'Pengaturan', 'subtitle' => 'Administra
             <div style="display:flex;flex-direction:column;gap:14px">
                 <div>
                     <label class="f-label" for="setting-app-name">Nama Aplikasi</label>
-                    <input id="setting-app-name" type="text" class="f-input @error('appName') is-invalid @enderror" wire:model.live.debounce.300ms="appName" maxlength="60" style="width:100%" placeholder="mis. SIMHIT UM Kendari">
+                    <input id="setting-app-name" type="text" class="f-input @error('appName') is-invalid @enderror" wire:model.live.debounce.300ms="appName" maxlength="60" style="width:100%" placeholder="mis. Portal Hibah LPPM">
                     <div class="f-hint">Tampil di judul tab browser, saat tautan dibagikan (WhatsApp, Facebook, X, Telegram), dan sebagai nama pengirim email.</div>
                     @error('appName') <div class="f-error">{{ $message }}</div> @enderror
                 </div>

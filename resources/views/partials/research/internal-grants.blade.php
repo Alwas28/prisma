@@ -1,7 +1,7 @@
-{{-- Hibah internal SIMHIT yang didanai. Variabel: $grants (Collection<Proposal>), $owner (User) --}}
+{{-- Hibah internal dari aplikasi ini yang didanai. Variabel: $grants (Collection<Proposal>), $owner (User) --}}
 <div class="card animate-fadeUp d2">
     <div class="card-header">
-        <div class="card-title"><i class="fa-solid fa-award a-text"></i>Hibah Internal SIMHIT</div>
+        <div class="card-title"><i class="fa-solid fa-award a-text"></i>Hibah Internal {{ config('app.name') }}</div>
         <span class="badge badge-green"><i class="fa-solid fa-circle-check"></i>Otomatis & terverifikasi</span>
     </div>
     @if ($grants->isEmpty())

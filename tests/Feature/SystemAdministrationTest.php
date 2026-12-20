@@ -231,6 +231,9 @@ class SystemAdministrationTest extends TestCase
 
         $this->assertSame(['database', 'mail'], $notification->via($user));
 
+        Setting::put(['app_name' => 'PRISMA']);
+        $this->assertSame('[PRISMA] Judul', $notification->toMail($user)->subject);
+
         Setting::put(['mail_enabled' => '0']);
         $this->assertSame(['database'], $notification->via($user));
     }
